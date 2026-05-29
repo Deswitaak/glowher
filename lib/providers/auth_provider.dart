@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart'; // 🌸 PANGGIL USER MODEL KAMU YANG UDAH ADA
 
 class AuthProvider extends ChangeNotifier {
-  
   UserModel? _userModel;
   UserModel? get userModel => _userModel;
 
@@ -30,7 +29,10 @@ class AuthProvider extends ChangeNotifier {
   // 🌸 FETCH USER DATA FROM FIRESTORE
   Future<void> _fetchUserData(String uid) async {
     try {
-      DocumentSnapshot doc = await _firestore.collection('users').doc(uid).get();
+      DocumentSnapshot doc = await _firestore
+          .collection('users')
+          .doc(uid)
+          .get();
       if (doc.exists) {
         // 🌸 PAKAI FROMMAP DARI USER MODEL KAMU
         _userModel = UserModel.fromMap(doc.data() as Map<String, dynamic>);
@@ -41,10 +43,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // 🌸 LOGIN
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -62,10 +61,9 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true; // Berhasil login
-
     } on FirebaseAuthException catch (e) {
       _isLoading = false;
-      
+
       // Handling error Firebase biar user friendly
       if (e.code == 'user-not-found') {
         _errorMessage = 'No user found for that email.';
@@ -76,7 +74,7 @@ class AuthProvider extends ChangeNotifier {
       } else {
         _errorMessage = e.message;
       }
-      
+
       notifyListeners();
       return false; // Gagal login
     } catch (e) {
@@ -99,10 +97,11 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       // 1. Buat akun di Firebase Auth
-      UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
+      UserCredential userCredential = await _auth
+          .createUserWithEmailAndPassword(
+            email: email.trim(),
+            password: password,
+          );
 
       final uid = userCredential.user!.uid;
 
@@ -128,10 +127,9 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true; // Berhasil daftar
-
     } on FirebaseAuthException catch (e) {
       _isLoading = false;
-      
+
       // Handling error Firebase
       if (e.code == 'weak-password') {
         _errorMessage = 'The password provided is too weak.';
@@ -140,9 +138,52 @@ class AuthProvider extends ChangeNotifier {
       } else {
         _errorMessage = e.message;
       }
-      
+
       notifyListeners();
       return false; // Gagal daftar
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> signInWithGoogle() async {
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      final GoogleAuthProvider googleProvider = GoogleAuthProvider();
+
+      UserCredential userCredential = await _auth.signInWithPopup(
+        googleProvider,
+      );
+
+      final user = userCredential.user;
+
+      if (user != null) {
+        _userModel = UserModel(
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName ?? 'User',
+          waterIntake: 0,
+          waterGoal: 2.5,
+          calories: 0,
+          calorieGoal: 2000,
+          workouts: 0,
+          sleepHours: 0,
+        );
+
+        await _firestore
+            .collection('users')
+            .doc(user.uid)
+            .set(_userModel!.toMap(), SetOptions(merge: true));
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _isLoading = false;
       _errorMessage = e.toString();

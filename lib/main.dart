@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart'; // 🌸 TAMBAHIN INI
+import 'firebase_options.dart';
 
 import 'providers/auth_provider.dart';
 import 'providers/hydration_provider.dart';
@@ -17,7 +18,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 🌸 INISIALISASI FIREBASE SEBELUM RUN APP
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(
     MultiProvider(
@@ -39,18 +40,15 @@ class GlowHerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
 
       title: 'GlowHer',
 
       theme: ThemeData(
-        scaffoldBackgroundColor:
-            AppColors.cream,
+        scaffoldBackgroundColor: AppColors.cream,
 
-        primaryColor:
-            AppColors.primaryPink,
+        primaryColor: AppColors.primaryPink,
 
         useMaterial3: true,
       ),
