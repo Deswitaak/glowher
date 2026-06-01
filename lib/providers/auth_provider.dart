@@ -42,6 +42,16 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshUserData() async {
+    final user = _auth.currentUser;
+
+    if (user == null) return;
+
+    await _fetchUserData(user.uid);
+
+    notifyListeners();
+  }
+
   // 🌸 LOGIN
   Future<bool> signIn({required String email, required String password}) async {
     _isLoading = true;
@@ -113,7 +123,7 @@ class AuthProvider extends ChangeNotifier {
         waterIntake: 0,
         waterGoal: 2.5, // Default goal
         calories: 0,
-        calorieGoal: 2000, // Default goal
+        calorieGoal: 0, // Default goal
         workouts: 0,
         sleepHours: 0,
       );
@@ -163,22 +173,28 @@ class AuthProvider extends ChangeNotifier {
       final user = userCredential.user;
 
       if (user != null) {
-        _userModel = UserModel(
-          uid: user.uid,
-          email: user.email ?? '',
-          name: user.displayName ?? 'User',
-          waterIntake: 0,
-          waterGoal: 2.5,
-          calories: 0,
-          calorieGoal: 2000,
-          workouts: 0,
-          sleepHours: 0,
-        );
+        final doc = await _firestore.collection('users').doc(user.uid).get();
 
-        await _firestore
-            .collection('users')
-            .doc(user.uid)
-            .set(_userModel!.toMap(), SetOptions(merge: true));
+        if (!doc.exists) {
+          _userModel = UserModel(
+            uid: user.uid,
+            email: user.email ?? '',
+            name: user.displayName ?? 'User',
+            waterIntake: 0,
+            waterGoal: 2.5,
+            calories: 0,
+            calorieGoal: 0,
+            workouts: 0,
+            sleepHours: 0,
+          );
+
+          await _firestore
+              .collection('users')
+              .doc(user.uid)
+              .set(_userModel!.toMap());
+        } else {
+          _userModel = UserModel.fromMap(doc.data()!);
+        }
       }
 
       _isLoading = false;

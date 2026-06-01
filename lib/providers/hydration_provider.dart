@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/hydration_model.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class HydrationProvider
-    extends ChangeNotifier {
-
-  HydrationModel hydration =
-      HydrationModel(
-
+class HydrationProvider extends ChangeNotifier {
+  HydrationModel hydration = HydrationModel(
     dailyGoal: 0,
 
     currentWater: 0,
@@ -22,35 +20,38 @@ class HydrationProvider
   List<double> get waterHistory => _waterHistory;
 
   // 🌸 UPDATE GOAL
-  void updateGoal(
-    double goal,
-  ) {
+  void updateGoal(double goal) {
+    hydration = hydration.copyWith(dailyGoal: goal);
 
-    hydration =
-        hydration.copyWith(
-      dailyGoal: goal,
-    );
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid != null) {
+      FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'waterGoal': goal,
+      });
+    }
 
     notifyListeners();
   }
 
   // 🌸 ADD WATER
-  void addWater(
-    double amount,
-  ) {
-
+  void addWater(double amount) {
     // Dihilangkan cap-nya supaya undo akurat (bisa melebihi goal)
-    double updated =
-        hydration.currentWater +
-            amount;
+    double updated = hydration.currentWater + amount;
 
-    hydration =
-        hydration.copyWith(
-      currentWater:
-          updated,
-    );
+    hydration = hydration.copyWith(currentWater: updated);
 
-    // Simpan jumlah air yang dimasukkin ke history
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    print("UID: $uid");
+    print("WATER: $updated");
+
+    if (uid != null) {
+      FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'waterIntake': updated,
+      });
+    }
+
     _waterHistory.add(amount);
 
     notifyListeners();
@@ -58,25 +59,26 @@ class HydrationProvider
 
   // 🌸 UNDO LAST DRINK
   double undoWater() {
-
     if (_waterHistory.isNotEmpty) {
-
       double lastAmount = _waterHistory.removeLast();
 
-      double updated =
-          hydration.currentWater - lastAmount;
-
+      double updated = hydration.currentWater - lastAmount;
+      print("CURRENT WATER: $updated");
+      print("UID: ${FirebaseAuth.instance.currentUser?.uid}");
       // Mencegah minus kalau undo berlebihan
       if (updated < 0) {
-
         updated = 0;
       }
 
-      hydration =
-          hydration.copyWith(
-        currentWater:
-            updated,
-      );
+      hydration = hydration.copyWith(currentWater: updated);
+
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+
+      if (uid != null) {
+        FirebaseFirestore.instance.collection('users').doc(uid).update({
+          'waterIntake': updated,
+        });
+      }
 
       notifyListeners();
 
@@ -88,14 +90,7 @@ class HydrationProvider
 
   // 🌸 RESET
   void resetHydration() {
-
-    hydration =
-        hydration.copyWith(
-
-      currentWater: 0,
-
-      dailyGoal: 0,
-    );
+    hydration = hydration.copyWith(currentWater: 0, dailyGoal: 0);
 
     // Bersihkan history saat reset
     _waterHistory.clear();
@@ -104,27 +99,15 @@ class HydrationProvider
   }
 
   // 🌸 UPDATE GENDER
-  void updateGender(
-    String value,
-  ) {
-
-    hydration =
-        hydration.copyWith(
-      gender: value,
-    );
+  void updateGender(String value) {
+    hydration = hydration.copyWith(gender: value);
 
     notifyListeners();
   }
 
   // 🌸 UPDATE ACTIVITY
-  void updateActivity(
-    String value,
-  ) {
-
-    hydration =
-        hydration.copyWith(
-      activity: value,
-    );
+  void updateActivity(String value) {
+    hydration = hydration.copyWith(activity: value);
 
     notifyListeners();
   }

@@ -4,8 +4,10 @@
 import 'package:flutter/material.dart';
 import '../models/meal_model.dart';
 
-class MealProvider extends ChangeNotifier {
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
+class MealProvider extends ChangeNotifier {
   // 🌸 USER INFO
   String gender = 'Female';
   String activity = 'Light';
@@ -57,6 +59,14 @@ class MealProvider extends ChangeNotifier {
     //   currentCalories = calorieGoal;
     // }
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid != null) {
+      FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'calories': currentCalories.toInt(),
+      });
+    }
+
     notifyListeners();
   }
 
@@ -79,13 +89,23 @@ class MealProvider extends ChangeNotifier {
     if (carbs < 0) carbs = 0;
     if (fat < 0) fat = 0;
 
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid != null) {
+      FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'calories': currentCalories.toInt(),
+      });
+    }
+
     notifyListeners();
   }
 
   // 🌸 EDIT MEAL
   void editMeal(MealModel updatedMeal) {
     final index = meals.indexWhere(
-      (m) => (m.id != null && m.id == updatedMeal.id) || m.createdAt == updatedMeal.createdAt,
+      (m) =>
+          (m.id != null && m.id == updatedMeal.id) ||
+          m.createdAt == updatedMeal.createdAt,
     );
 
     if (index != -1) {
@@ -111,6 +131,14 @@ class MealProvider extends ChangeNotifier {
       if (protein < 0) protein = 0;
       if (carbs < 0) carbs = 0;
       if (fat < 0) fat = 0;
+
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+
+      if (uid != null) {
+        FirebaseFirestore.instance.collection('users').doc(uid).update({
+          'calories': currentCalories.toInt(),
+        });
+      }
 
       notifyListeners();
     }

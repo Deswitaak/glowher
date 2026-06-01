@@ -2,87 +2,42 @@ import 'package:flutter/material.dart';
 
 import '../models/user_model.dart';
 
-class WellnessProvider
-    extends ChangeNotifier {
+class WellnessProvider extends ChangeNotifier {
+  UserModel user = UserModel(
+    uid: '',
+    email: '',
+    name: '',
 
-  UserModel user =
-      UserModel(
-
-    uid: '', // 🌸 TAMBAHAN BUAT FIX ERROR
-    email: '', // 🌸 TAMBAHAN BUAT FIX ERROR
-    name: 'Ayu',
-
-    waterIntake: 1.8,
-
+    waterIntake: 0,
     waterGoal: 2.5,
 
-    calories: 1650,
+    calories: 0,
+    calorieGoal: 0,
 
-    calorieGoal: 2200,
-
-    workouts: 4,
-
-    sleepHours: 7.2,
+    workouts: 0,
+    sleepHours: 0,
   );
 
-  void updateWater({
-
-    required double intake,
-
-    required double goal,
-  }) {
-
-    user = user.copyWith(
-
-      waterIntake:
-          intake,
-
-      waterGoal:
-          goal,
-    );
+  void updateWater({required double intake, required double goal}) {
+    user = user.copyWith(waterIntake: intake, waterGoal: goal);
 
     notifyListeners();
   }
 
-  void updateCalories({
-
-    required int calories,
-
-    required int goal,
-  }) {
-
-    user = user.copyWith(
-
-      calories:
-          calories,
-
-      calorieGoal:
-          goal,
-    );
+  void updateCalories({required int calories, required int goal}) {
+    user = user.copyWith(calories: calories, calorieGoal: goal);
 
     notifyListeners();
   }
 
-  void updateWorkouts(
-    int workouts,
-  ) {
-
-    user = user.copyWith(
-      workouts:
-          workouts,
-    );
+  void updateWorkouts(int workouts) {
+    user = user.copyWith(workouts: workouts);
 
     notifyListeners();
   }
 
-  void updateSleep(
-    double hours,
-  ) {
-
-    user = user.copyWith(
-      sleepHours:
-          hours,
-    );
+  void updateSleep(double hours) {
+    user = user.copyWith(sleepHours: hours);
 
     notifyListeners();
   }

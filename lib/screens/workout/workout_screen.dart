@@ -5,17 +5,19 @@ import 'package:flutter/material.dart';
 import '../../constants/colors.dart';
 import '../../constants/text_styles.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../providers/workout_provider.dart';
+import '../../models/workout_model.dart';
+
 class WorkoutScreen extends StatefulWidget {
   const WorkoutScreen({super.key});
 
   @override
-  State<WorkoutScreen> createState() =>
-      _WorkoutScreenState();
+  State<WorkoutScreen> createState() => _WorkoutScreenState();
 }
 
-class _WorkoutScreenState
-    extends State<WorkoutScreen> {
-
+class _WorkoutScreenState extends State<WorkoutScreen> {
   // 🌸 DAILY SUMMARY
   int totalCaloriesBurned = 0;
   int totalWorkoutMinutes = 0;
@@ -48,7 +50,6 @@ class _WorkoutScreenState
 
   // 🌸 WORKOUT DATA
   final List<Map<String, dynamic>> workouts = [
-
     // 🔥 FAT BURN
     {
       'emoji': '🔥',
@@ -337,11 +338,9 @@ class _WorkoutScreenState
     required String emoji,
     required String difficulty,
   }) {
-
     if (isWorkoutRunning) return;
 
     setState(() {
-
       currentWorkout = title;
 
       currentCalories = calories;
@@ -359,70 +358,49 @@ class _WorkoutScreenState
       isPaused = false;
     });
 
-    timer = Timer.periodic(
-      const Duration(seconds: 1),
+    timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (remainingSeconds > 0) {
+        setState(() {
+          remainingSeconds--;
+        });
+      } else {
+        timer.cancel();
 
-      (timer) {
-
-        if (remainingSeconds > 0) {
-
-          setState(() {
-            remainingSeconds--;
-          });
-
-        } else {
-
-          timer.cancel();
-
-          finishWorkout();
-        }
-      },
-    );
+        finishWorkout();
+      }
+    });
   }
 
   // 🌸 PAUSE
   void pauseWorkout() {
-
     timer?.cancel();
 
     setState(() {
-
       isPaused = true;
     });
   }
 
   // 🌸 RESUME
   void resumeWorkout() {
-
     setState(() {
-
       isPaused = false;
     });
 
-    timer = Timer.periodic(
-      const Duration(seconds: 1),
+    timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (remainingSeconds > 0) {
+        setState(() {
+          remainingSeconds--;
+        });
+      } else {
+        timer.cancel();
 
-      (timer) {
-
-        if (remainingSeconds > 0) {
-
-          setState(() {
-            remainingSeconds--;
-          });
-
-        } else {
-
-          timer.cancel();
-
-          finishWorkout();
-        }
-      },
-    );
+        finishWorkout();
+      }
+    });
   }
 
   // 🌸 STOP
   void stopWorkout() {
-
     timer?.cancel();
 
     finishWorkout();
@@ -430,9 +408,7 @@ class _WorkoutScreenState
 
   // 🌸 FINISH
   void finishWorkout() {
-
     setState(() {
-
       isWorkoutRunning = false;
 
       isPaused = false;
@@ -443,8 +419,32 @@ class _WorkoutScreenState
 
       totalWorkouts++;
 
-      workoutHistory.add({
+      final workoutProvider = Provider.of<WorkoutProvider>(
+        context,
+        listen: false,
+      );
 
+      final workout = WorkoutModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+
+        name: currentWorkout,
+
+        category: currentCategory,
+
+        difficulty: currentDifficulty,
+
+        duration: currentDuration,
+
+        caloriesBurned: currentCalories,
+
+        completed: false,
+
+        createdAt: DateTime.now(),
+      );
+
+      workoutProvider.addWorkout(workout);
+
+      workoutHistory.add({
         'title': currentWorkout,
 
         'category': currentCategory,
@@ -452,11 +452,11 @@ class _WorkoutScreenState
         'calories': currentCalories,
 
         'duration': currentDuration,
-        
+
         'emoji': currentEmoji,
 
         'difficulty': currentDifficulty,
-        
+
         'completed': true,
       });
     });
@@ -466,13 +466,9 @@ class _WorkoutScreenState
 
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          'Workout Completed 🎉',
-        ),
+        title: const Text('Workout Completed 🎉'),
 
-        content: Text(
-          '$currentWorkout finished successfully!',
-        ),
+        content: Text('$currentWorkout finished successfully!'),
       ),
     );
   }
@@ -481,7 +477,7 @@ class _WorkoutScreenState
   void _deleteWorkoutHistory(int index) {
     setState(() {
       final workout = workoutHistory[index];
-      
+
       totalCaloriesBurned -= (workout['calories'] as int);
       totalWorkoutMinutes -= (workout['duration'] as int);
       totalWorkouts--;
@@ -504,10 +500,14 @@ class _WorkoutScreenState
   // 🌸 EDIT WORKOUT HISTORY DIALOG
   void _showEditWorkoutDialog(int index) {
     final workout = workoutHistory[index];
-    
-    TextEditingController durationCtrl = TextEditingController(text: workout['duration'].toString());
-    TextEditingController caloriesCtrl = TextEditingController(text: workout['calories'].toString());
-    
+
+    TextEditingController durationCtrl = TextEditingController(
+      text: workout['duration'].toString(),
+    );
+    TextEditingController caloriesCtrl = TextEditingController(
+      text: workout['calories'].toString(),
+    );
+
     String editDifficulty = workout['difficulty'] ?? 'Beginner';
     bool editCompleted = workout['completed'] ?? true;
 
@@ -517,7 +517,9 @@ class _WorkoutScreenState
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
               title: Text('Edit ${workout['title']} ✏️'),
               content: SingleChildScrollView(
                 child: Column(
@@ -526,22 +528,37 @@ class _WorkoutScreenState
                     TextField(
                       controller: durationCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Duration (mins)'),
+                      decoration: const InputDecoration(
+                        labelText: 'Duration (mins)',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: caloriesCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Calories (kcal)'),
+                      decoration: const InputDecoration(
+                        labelText: 'Calories (kcal)',
+                      ),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField(
                       value: editDifficulty,
-                      decoration: const InputDecoration(labelText: 'Difficulty'),
+                      decoration: const InputDecoration(
+                        labelText: 'Difficulty',
+                      ),
                       items: const [
-                        DropdownMenuItem(value: 'Beginner', child: Text('Beginner')),
-                        DropdownMenuItem(value: 'Intermediate', child: Text('Intermediate')),
-                        DropdownMenuItem(value: 'Advanced', child: Text('Advanced')),
+                        DropdownMenuItem(
+                          value: 'Beginner',
+                          child: Text('Beginner'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Intermediate',
+                          child: Text('Intermediate'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Advanced',
+                          child: Text('Advanced'),
+                        ),
                       ],
                       onChanged: (value) {
                         setDialogState(() {
@@ -571,20 +588,24 @@ class _WorkoutScreenState
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryPink,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   onPressed: () {
                     int oldDuration = workout['duration'];
                     int oldCalories = workout['calories'];
-                    
-                    int newDuration = int.tryParse(durationCtrl.text) ?? oldDuration;
-                    int newCalories = int.tryParse(caloriesCtrl.text) ?? oldCalories;
+
+                    int newDuration =
+                        int.tryParse(durationCtrl.text) ?? oldDuration;
+                    int newCalories =
+                        int.tryParse(caloriesCtrl.text) ?? oldCalories;
 
                     setState(() {
                       // Update summary difference
                       totalWorkoutMinutes -= oldDuration;
                       totalWorkoutMinutes += newDuration;
-                      
+
                       totalCaloriesBurned -= oldCalories;
                       totalCaloriesBurned += newCalories;
 
@@ -606,7 +627,10 @@ class _WorkoutScreenState
                       ),
                     );
                   },
-                  child: const Text('Save', style: TextStyle(color: Colors.white)),
+                  child: const Text(
+                    'Save',
+                    style: TextStyle(color: Colors.white),
+                  ),
                 ),
               ],
             );
@@ -616,277 +640,148 @@ class _WorkoutScreenState
     );
   }
 
-  String formatTime(
-    int seconds,
-  ) {
+  String formatTime(int seconds) {
+    int minutes = seconds ~/ 60;
 
-    int minutes =
-        seconds ~/ 60;
+    int secs = seconds % 60;
 
-    int secs =
-        seconds % 60;
-
-    return
-        '$minutes:${secs.toString().padLeft(2, '0')}';
+    return '$minutes:${secs.toString().padLeft(2, '0')}';
   }
 
   @override
   void dispose() {
-
     timer?.cancel();
 
     super.dispose();
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-
-    List<Map<String, dynamic>>
-        filteredWorkouts =
-        selectedCategory == 'All'
-
-            ? workouts
-
-            : workouts.where(
-                (workout) {
-
-                  return workout[
-                          'category'] ==
-                      selectedCategory;
-                },
-              ).toList();
+  Widget build(BuildContext context) {
+    List<Map<String, dynamic>> filteredWorkouts = selectedCategory == 'All'
+        ? workouts
+        : workouts.where((workout) {
+            return workout['category'] == selectedCategory;
+          }).toList();
 
     return Scaffold(
-      backgroundColor:
-          AppColors.cream,
+      backgroundColor: AppColors.cream,
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.all(
-                  20),
+          padding: const EdgeInsets.all(20),
 
           primary: false,
 
-          physics:
-              const BouncingScrollPhysics(),
+          physics: const BouncingScrollPhysics(),
 
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment
-                    .start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-
               // 🌸 HEADER
-              Text(
-                'Workout 💪',
+              Text('Workout 💪', style: AppTextStyles.heading),
 
-                style:
-                    AppTextStyles
-                        .heading,
-              ),
-
-              const SizedBox(
-                  height: 10),
+              const SizedBox(height: 10),
 
               Text(
                 'Move your body and glow your energy ✨',
 
-                style:
-                    AppTextStyles
-                        .body
-                        .copyWith(
-                  color:
-                      Colors.grey,
-                ),
+                style: AppTextStyles.body.copyWith(color: Colors.grey),
               ),
 
-              const SizedBox(
-                  height: 30),
+              const SizedBox(height: 30),
 
               // 🌸 SUMMARY
               Container(
-                width:
-                    double.infinity,
+                width: double.infinity,
 
-                padding:
-                    const EdgeInsets
-                        .all(24),
+                padding: const EdgeInsets.all(24),
 
-                decoration:
-                    BoxDecoration(
-                  gradient:
-                      LinearGradient(
-                    colors: [
-
-                      AppColors
-                          .primaryPink,
-
-                      AppColors
-                          .lavender,
-                    ],
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryPink, AppColors.lavender],
                   ),
 
-                  borderRadius:
-                      BorderRadius
-                          .circular(
-                              28),
+                  borderRadius: BorderRadius.circular(28),
                 ),
 
                 child: Row(
-                  mainAxisAlignment:
-                      MainAxisAlignment
-                          .spaceAround,
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
 
                   children: [
+                    summaryItem('🔥', '$totalCaloriesBurned', 'kcal'),
 
-                    summaryItem(
-                      '🔥',
-                      '$totalCaloriesBurned',
-                      'kcal',
-                    ),
+                    summaryItem('⏱️', '$totalWorkoutMinutes', 'minutes'),
 
-                    summaryItem(
-                      '⏱️',
-                      '$totalWorkoutMinutes',
-                      'minutes',
-                    ),
-
-                    summaryItem(
-                      '🏃',
-                      '$totalWorkouts',
-                      'workouts',
-                    ),
+                    summaryItem('🏃', '$totalWorkouts', 'workouts'),
                   ],
                 ),
               ),
 
-              const SizedBox(
-                  height: 30),
+              const SizedBox(height: 30),
 
               // 🌸 ACTIVE WORKOUT
               if (isWorkoutRunning)
-
                 Container(
-                  width:
-                      double.infinity,
+                  width: double.infinity,
 
-                  padding:
-                      const EdgeInsets
-                          .all(28),
+                  padding: const EdgeInsets.all(28),
 
-                  decoration:
-                      BoxDecoration(
-                    color:
-                        Colors.white,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
 
-                    borderRadius:
-                        BorderRadius
-                            .circular(
-                                28),
+                    borderRadius: BorderRadius.circular(28),
                   ),
 
                   child: Column(
                     children: [
+                      const Text('🔥', style: TextStyle(fontSize: 60)),
 
-                      const Text(
-                        '🔥',
+                      const SizedBox(height: 16),
 
-                        style:
-                            TextStyle(
-                          fontSize:
-                              60,
-                        ),
-                      ),
+                      Text(currentWorkout, style: AppTextStyles.subHeading),
 
-                      const SizedBox(
-                          height: 16),
+                      const SizedBox(height: 18),
 
                       Text(
-                        currentWorkout,
+                        formatTime(remainingSeconds),
 
-                        style:
-                            AppTextStyles
-                                .subHeading,
+                        style: AppTextStyles.heading.copyWith(fontSize: 48),
                       ),
 
-                      const SizedBox(
-                          height: 18),
+                      const SizedBox(height: 12),
 
-                      Text(
-                        formatTime(
-                            remainingSeconds),
+                      Text('$currentCalories kcal target burn'),
 
-                        style:
-                            AppTextStyles
-                                .heading
-                                .copyWith(
-                          fontSize:
-                              48,
-                        ),
-                      ),
-
-                      const SizedBox(
-                          height: 12),
-
-                      Text(
-                        '$currentCalories kcal target burn',
-                      ),
-
-                      const SizedBox(
-                          height: 26),
+                      const SizedBox(height: 26),
 
                       Row(
                         children: [
-
                           Expanded(
-                            child:
-                                ElevatedButton(
-                              onPressed:
-                                  () {
-
+                            child: ElevatedButton(
+                              onPressed: () {
                                 if (isPaused) {
-
                                   resumeWorkout();
-
                                 } else {
-
                                   pauseWorkout();
                                 }
                               },
 
-                              child:
-                                  Text(
-                                isPaused
-                                    ? 'Resume'
-                                    : 'Pause',
-                              ),
+                              child: Text(isPaused ? 'Resume' : 'Pause'),
                             ),
                           ),
 
-                          const SizedBox(
-                              width:
-                                  14),
+                          const SizedBox(width: 14),
 
                           Expanded(
-                            child:
-                                ElevatedButton(
-                              onPressed:
-                                  stopWorkout,
+                            child: ElevatedButton(
+                              onPressed: stopWorkout,
 
-                              style:
-                                  ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    Colors.redAccent,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.redAccent,
                               ),
 
-                              child:
-                                  const Text(
-                                'Stop',
-                              ),
+                              child: const Text('Stop'),
                             ),
                           ),
                         ],
@@ -895,342 +790,298 @@ class _WorkoutScreenState
                   ),
                 ),
 
-              const SizedBox(
-                  height: 30),
+              const SizedBox(height: 30),
 
-// 🌸 GOAL SECTION
-Text(
-  'Choose Your Goal ✨',
-  style: AppTextStyles.subHeading,
-),
+              // 🌸 GOAL SECTION
+              Text('Choose Your Goal ✨', style: AppTextStyles.subHeading),
 
-const SizedBox(height: 18),
+              const SizedBox(height: 18),
 
-SizedBox(
-  height: 330,
+              SizedBox(
+                height: 330,
 
-  child: ListView(
-    scrollDirection: Axis.horizontal,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
 
-    primary: false,
+                  primary: false,
 
-    physics:
-        const BouncingScrollPhysics(),
+                  physics: const BouncingScrollPhysics(),
 
-    clipBehavior: Clip.none,
+                  clipBehavior: Clip.none,
 
-    padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 16),
 
-    children: [
+                  children: [
+                    goalCard(
+                      '🔥',
+                      'Fat Burn',
+                      'Burn calories and support weight loss goals.',
+                      Colors.orangeAccent,
+                    ),
 
-        goalCard(
-          '🔥',
-          'Fat Burn',
-          'Burn calories and support weight loss goals.',
-          Colors.orangeAccent,
-        ),
+                    goalCard(
+                      '🍑',
+                      'Body Toning',
+                      'Shape your body and improve muscle tone beautifully.',
+                      Colors.pinkAccent,
+                    ),
 
-        goalCard(
-          '🍑',
-          'Body Toning',
-          'Shape your body and improve muscle tone beautifully.',
-          Colors.pinkAccent,
-        ),
+                    goalCard(
+                      '🧘',
+                      'Relax & Stretch',
+                      'Reduce stress and improve flexibility and recovery.',
+                      Colors.purpleAccent,
+                    ),
 
-        goalCard(
-          '🧘',
-          'Relax & Stretch',
-          'Reduce stress and improve flexibility and recovery.',
-          Colors.purpleAccent,
-        ),
+                    goalCard(
+                      '💪',
+                      'Strength & Endurance',
+                      'Build stamina, strength, and body endurance.',
+                      Colors.blueAccent,
+                    ),
 
-        goalCard(
-          '💪',
-          'Strength & Endurance',
-          'Build stamina, strength, and body endurance.',
-          Colors.blueAccent,
-        ),
+                    goalCard(
+                      '❤️',
+                      'Healthy Lifestyle',
+                      'Light daily movement for healthier everyday habits.',
+                      Colors.redAccent,
+                    ),
 
-        goalCard(
-          '❤️',
-          'Healthy Lifestyle',
-          'Light daily movement for healthier everyday habits.',
-          Colors.redAccent,
-        ),
+                    goalCard(
+                      '✨',
+                      'Core & Abs',
+                      'Focus on waist goals and stronger core muscles.',
+                      Colors.deepPurpleAccent,
+                    ),
 
-        goalCard(
-          '✨',
-          'Core & Abs',
-          'Focus on waist goals and stronger core muscles.',
-          Colors.deepPurpleAccent,
-        ),
+                    goalCard(
+                      '🍃',
+                      'Low Impact',
+                      'Gentle workouts perfect for beginners and recovery days.',
+                      Colors.green,
+                    ),
 
-        goalCard(
-          '🍃',
-          'Low Impact',
-          'Gentle workouts perfect for beginners and recovery days.',
-          Colors.green,
-        ),
+                    goalCard(
+                      '💃',
+                      'Dance & Fun',
+                      'Fun workouts to keep movement exciting and enjoyable.',
+                      Colors.pink,
+                    ),
 
-        goalCard(
-          '💃',
-          'Dance & Fun',
-          'Fun workouts to keep movement exciting and enjoyable.',
-          Colors.pink,
-        ),
+                    goalCard(
+                      '🌙',
+                      'Night Reset',
+                      'Relaxing night workouts to calm your body before sleep.',
+                      Colors.indigo,
+                    ),
 
-        goalCard(
-          '🌙',
-          'Night Reset',
-          'Relaxing night workouts to calm your body before sleep.',
-          Colors.indigo,
-        ),
+                    goalCard(
+                      '☀️',
+                      'Morning Energy',
+                      'Boost your mood and energy for a productive morning.',
+                      Colors.amber,
+                    ),
 
-        goalCard(
-          '☀️',
-          'Morning Energy',
-          'Boost your mood and energy for a productive morning.',
-          Colors.amber,
-        ),
+                    goalCard(
+                      '🧠',
+                      'Mind & Wellness',
+                      'Support mindfulness, calmness, and mental wellness.',
+                      Colors.teal,
+                    ),
 
-        goalCard(
-          '🧠',
-          'Mind & Wellness',
-          'Support mindfulness, calmness, and mental wellness.',
-          Colors.teal,
-        ),
+                    goalCard(
+                      '🍗',
+                      'Full Body Challenge',
+                      'Intense total body workouts for maximum calorie burn.',
+                      Colors.deepOrange,
+                    ),
+                  ],
+                ),
+              ),
 
-        goalCard(
-          '🍗',
-          'Full Body Challenge',
-          'Intense total body workouts for maximum calorie burn.',
-          Colors.deepOrange,
-        ),
-      ],
-    ),
-  ),
+              const SizedBox(height: 30),
 
-const SizedBox(height: 30),
+              // 🌸 CATEGORY FILTER
+              SizedBox(
+                height: 65,
 
-// 🌸 CATEGORY FILTER
-SizedBox(
-  height: 65,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
 
-  child: ListView(
-    scrollDirection: Axis.horizontal,
+                  primary: false,
 
-    primary: false,
+                  physics: const BouncingScrollPhysics(),
 
-    physics:
-        const BouncingScrollPhysics(),
+                  clipBehavior: Clip.none,
 
-    clipBehavior: Clip.none,
+                  children: [
+                    categoryChip('All'),
 
-    children: [
+                    categoryChip('Fat Burn'),
 
-        categoryChip('All'),
+                    categoryChip('Body Toning'),
 
-        categoryChip('Fat Burn'),
+                    categoryChip('Relax & Stretch'),
 
-        categoryChip('Body Toning'),
+                    categoryChip('Strength & Endurance'),
 
-        categoryChip('Relax & Stretch'),
+                    categoryChip('Healthy Lifestyle'),
 
-        categoryChip('Strength & Endurance'),
+                    categoryChip('Core & Abs'),
 
-        categoryChip('Healthy Lifestyle'),
+                    categoryChip('Low Impact'),
 
-        categoryChip('Core & Abs'),
+                    categoryChip('Dance & Fun'),
 
-        categoryChip('Low Impact'),
+                    categoryChip('Night Reset'),
 
-        categoryChip('Dance & Fun'),
+                    categoryChip('Morning Energy'),
 
-        categoryChip('Night Reset'),
+                    categoryChip('Mind & Wellness'),
 
-        categoryChip('Morning Energy'),
+                    categoryChip('Full Body Challenge'),
+                  ],
+                ),
+              ),
 
-        categoryChip('Mind & Wellness'),
-
-        categoryChip('Full Body Challenge'),
-      ],
-    ),
-  ),
-
-const SizedBox(height: 35),
+              const SizedBox(height: 35),
 
               // 🌸 WORKOUT LIST
-              Text(
-                'Workout Categories',
+              Text('Workout Categories', style: AppTextStyles.subHeading),
 
-                style:
-                    AppTextStyles
-                        .subHeading,
-              ),
+              const SizedBox(height: 18),
 
-              const SizedBox(
-                  height: 18),
+              ...filteredWorkouts.map((workout) {
+                return workoutCard(
+                  emoji: workout['emoji'],
 
-              ...filteredWorkouts.map(
-                (workout) {
+                  title: workout['title'],
 
-                  return workoutCard(
-                    emoji:
-                        workout['emoji'],
+                  category: workout['category'],
 
-                    title:
-                        workout['title'],
+                  duration: workout['duration'],
 
-                    category:
-                        workout[
-                            'category'],
+                  calories: workout['calories'],
 
-                    duration:
-                        workout[
-                            'duration'],
+                  difficulty: workout['difficulty'],
 
-                    calories:
-                        workout[
-                            'calories'],
+                  focus: workout['focus'],
 
-                    difficulty:
-                        workout[
-                            'difficulty'],
+                  energy: workout['energy'],
+                );
+              }),
 
-                    focus:
-                        workout[
-                            'focus'],
-
-                    energy:
-                        workout[
-                            'energy'],
-                  );
-                },
-              ),
-
-              const SizedBox(
-                  height: 35),
+              const SizedBox(height: 35),
 
               // 🌸 HISTORY
-              Text(
-                'Workout History',
+              Text('Workout History', style: AppTextStyles.subHeading),
 
-                style:
-                    AppTextStyles
-                        .subHeading,
-              ),
-
-              const SizedBox(
-                  height: 18),
+              const SizedBox(height: 18),
 
               Container(
-                width:
-                    double.infinity,
+                width: double.infinity,
 
-                padding:
-                    const EdgeInsets
-                        .all(22),
+                padding: const EdgeInsets.all(22),
 
-                decoration:
-                    BoxDecoration(
-                  color:
-                      Colors.white,
+                decoration: BoxDecoration(
+                  color: Colors.white,
 
-                  borderRadius:
-                      BorderRadius
-                          .circular(
-                              28),
+                  borderRadius: BorderRadius.circular(28),
                 ),
 
-                child:
-                    workoutHistory
-                            .isEmpty
+                child: workoutHistory.isEmpty
+                    ? const Center(child: Text('No workout history yet'))
+                    : Column(
+                        children: () {
+                          // Reversed list
+                          final reversedList = workoutHistory.reversed.toList();
+                          return List.generate(reversedList.length, (i) {
+                            final originalIndex = workoutHistory.length - 1 - i;
+                            final workout = reversedList[i];
 
-                        ? const Center(
-                            child: Text(
-                              'No workout history yet',
-                            ),
-                          )
-
-                        : Column(
-                            children: () {
-                              // Reversed list
-                              final reversedList = workoutHistory.reversed.toList();
-                              return List.generate(reversedList.length, (i) {
-                                final originalIndex = workoutHistory.length - 1 - i;
-                                final workout = reversedList[i];
-                                
-                                return Container(
-                                  margin: const EdgeInsets.only(bottom: 14),
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.cream,
-                                    borderRadius: BorderRadius.circular(16),
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppColors.cream,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    workout['emoji'] ?? '🏋️',
+                                    style: const TextStyle(fontSize: 24),
                                   ),
-                                  child: Row(
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          workout['title'],
+                                          style: AppTextStyles.body.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${workout['category']} • ${workout['duration']} mins',
+                                          style: AppTextStyles.body.copyWith(
+                                            color: Colors.grey,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${workout['calories']} kcal',
+                                    style: AppTextStyles.body.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  // ✏️ EDIT & 🗑️ DELETE BUTTONS
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
-                                        workout['emoji'] ?? '🏋️',
-                                        style: const TextStyle(fontSize: 24),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              workout['title'],
-                                              style: AppTextStyles.body.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              '${workout['category']} • ${workout['duration']} mins',
-                                              style: AppTextStyles.body.copyWith(
-                                                color: Colors.grey,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
+                                      IconButton(
+                                        padding: const EdgeInsets.all(4),
+                                        constraints: const BoxConstraints(),
+                                        icon: const Icon(
+                                          Icons.edit_rounded,
+                                          color: AppColors.primaryPink,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => _showEditWorkoutDialog(
+                                          originalIndex,
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        '${workout['calories']} kcal',
-                                        style: AppTextStyles.body.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13,
+                                      IconButton(
+                                        padding: const EdgeInsets.all(4),
+                                        constraints: const BoxConstraints(),
+                                        icon: const Icon(
+                                          Icons.delete_rounded,
+                                          color: Colors.redAccent,
+                                          size: 20,
                                         ),
-                                      ),
-                                      // ✏️ EDIT & 🗑️ DELETE BUTTONS
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            padding: const EdgeInsets.all(4),
-                                            constraints: const BoxConstraints(),
-                                            icon: const Icon(Icons.edit_rounded, color: AppColors.primaryPink, size: 20),
-                                            onPressed: () => _showEditWorkoutDialog(originalIndex),
-                                          ),
-                                          IconButton(
-                                            padding: const EdgeInsets.all(4),
-                                            constraints: const BoxConstraints(),
-                                            icon: const Icon(Icons.delete_rounded, color: Colors.redAccent, size: 20),
-                                            onPressed: () => _deleteWorkoutHistory(originalIndex),
-                                          ),
-                                        ],
+                                        onPressed: () => _deleteWorkoutHistory(
+                                          originalIndex,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                );
-                              });
-                            }(),
-                          ),
+                                ],
+                              ),
+                            );
+                          });
+                        }(),
+                      ),
               ),
 
-              const SizedBox(
-                  height: 140),
+              const SizedBox(height: 140),
             ],
           ),
         ),
@@ -1239,235 +1090,157 @@ const SizedBox(height: 35),
   }
 
   // 🌸 SUMMARY
-  Widget summaryItem(
-    String emoji,
-    String value,
-    String label,
-  ) {
-
+  Widget summaryItem(String emoji, String value, String label) {
     return Column(
       children: [
+        Text(emoji, style: const TextStyle(fontSize: 28)),
 
-        Text(
-          emoji,
-
-          style:
-              const TextStyle(
-            fontSize: 28,
-          ),
-        ),
-
-        const SizedBox(
-            height: 10),
+        const SizedBox(height: 10),
 
         Text(
           value,
 
-          style:
-              AppTextStyles
-                  .subHeading
-                  .copyWith(
-            color:
-                Colors.white,
-          ),
+          style: AppTextStyles.subHeading.copyWith(color: Colors.white),
         ),
 
-        Text(
-          label,
-
-          style:
-              AppTextStyles
-                  .body
-                  .copyWith(
-            color:
-                Colors.white,
-          ),
-        ),
+        Text(label, style: AppTextStyles.body.copyWith(color: Colors.white)),
       ],
     );
   }
 
   // 🌸 GOAL CARD
-Widget goalCard(
-  String emoji,
-  String title,
-  String description,
-  Color color,
-) {
-
-  return GestureDetector(
-    onTap: () {
-
-      setState(() {
-        selectedCategory = title;
-      });
-    },
-
-    child: Container(
-      width: 290,
-
-      margin: const EdgeInsets.only(right: 18),
-
-      padding: const EdgeInsets.all(24),
-
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-
-          colors: [
-
-            color.withOpacity(0.95),
-            color.withOpacity(0.65),
-          ],
-        ),
-
-        borderRadius: BorderRadius.circular(32),
-
-        boxShadow: [
-
-          BoxShadow(
-            color: color.withOpacity(0.25),
-
-            blurRadius: 16,
-
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-
-        mainAxisAlignment: MainAxisAlignment.start,
-
-        children: [
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-
-              Text(
-                emoji,
-                style: const TextStyle(fontSize: 50),
-              ),
-
-              const SizedBox(height: 18),
-
-              Text(
-                title,
-
-                style: AppTextStyles.subHeading.copyWith(
-                  color: Colors.white,
-                  fontSize: 22,
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              Text(
-                description,
-
-                maxLines: 3,
-
-                overflow: TextOverflow.ellipsis,
-
-                style: AppTextStyles.body.copyWith(
-                  color: Colors.white,
-                  height: 1.5,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 10,
-            ),
-
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.22),
-
-              borderRadius: BorderRadius.circular(18),
-            ),
-
-            child: const Text(
-              'Tap to Explore ✨',
-
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-  // 🌸 CATEGORY CHIP
-  Widget categoryChip(
-    String title,
-  ) {
-
-    bool isSelected =
-        selectedCategory ==
-            title;
-
+  Widget goalCard(String emoji, String title, String description, Color color) {
     return GestureDetector(
       onTap: () {
-
         setState(() {
-
-          selectedCategory =
-              title;
+          selectedCategory = title;
         });
       },
 
       child: Container(
-        margin:
-            const EdgeInsets.only(
-                right: 12),
+        width: 290,
 
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 12,
+        margin: const EdgeInsets.only(right: 18),
+
+        padding: const EdgeInsets.all(24),
+
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+
+            colors: [color.withOpacity(0.95), color.withOpacity(0.65)],
+          ),
+
+          borderRadius: BorderRadius.circular(32),
+
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.25),
+
+              blurRadius: 16,
+
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
 
-        decoration:
-            BoxDecoration(
-          color: isSelected
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
 
-              ? AppColors
-                  .primaryPink
+          mainAxisAlignment: MainAxisAlignment.start,
 
-              : Colors.white,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
 
-          borderRadius:
-              BorderRadius.circular(
-                  18),
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 50)),
+
+                const SizedBox(height: 18),
+
+                Text(
+                  title,
+
+                  style: AppTextStyles.subHeading.copyWith(
+                    color: Colors.white,
+                    fontSize: 22,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                Text(
+                  description,
+
+                  maxLines: 3,
+
+                  overflow: TextOverflow.ellipsis,
+
+                  style: AppTextStyles.body.copyWith(
+                    color: Colors.white,
+                    height: 1.5,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.22),
+
+                borderRadius: BorderRadius.circular(18),
+              ),
+
+              child: const Text(
+                'Tap to Explore ✨',
+
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 🌸 CATEGORY CHIP
+  Widget categoryChip(String title) {
+    bool isSelected = selectedCategory == title;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          selectedCategory = title;
+        });
+      },
+
+      child: Container(
+        margin: const EdgeInsets.only(right: 12),
+
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryPink : Colors.white,
+
+          borderRadius: BorderRadius.circular(18),
         ),
 
         child: Center(
           child: Text(
             title,
 
-            style:
-                TextStyle(
-              color: isSelected
+            style: TextStyle(
+              color: isSelected ? Colors.white : Colors.black,
 
-                  ? Colors.white
-
-                  : Colors.black,
-
-              fontWeight:
-                  FontWeight.bold,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ),
@@ -1486,103 +1259,55 @@ Widget goalCard(
     required String focus,
     required String energy,
   }) {
-
     return Container(
-      margin:
-          const EdgeInsets.only(
-              bottom: 20),
+      margin: const EdgeInsets.only(bottom: 20),
 
-      padding:
-          const EdgeInsets.all(
-              22),
+      padding: const EdgeInsets.all(22),
 
-      decoration:
-          BoxDecoration(
-        color:
-            Colors.white,
+      decoration: BoxDecoration(
+        color: Colors.white,
 
-        borderRadius:
-            BorderRadius.circular(
-                30),
+        borderRadius: BorderRadius.circular(30),
       ),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment
-                .start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           Row(
             children: [
-
               Container(
                 height: 70,
                 width: 70,
 
-                decoration:
-                    BoxDecoration(
-                  gradient:
-                      LinearGradient(
-                    colors: [
-
-                      AppColors
-                          .softPink,
-
-                      AppColors
-                          .lavender,
-                    ],
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.softPink, AppColors.lavender],
                   ),
 
-                  borderRadius:
-                      BorderRadius.circular(
-                          22),
+                  borderRadius: BorderRadius.circular(22),
                 ),
 
                 child: Center(
-                  child: Text(
-                    emoji,
-
-                    style:
-                        const TextStyle(
-                      fontSize: 34,
-                    ),
-                  ),
+                  child: Text(emoji, style: const TextStyle(fontSize: 34)),
                 ),
               ),
 
-              const SizedBox(
-                  width: 18),
+              const SizedBox(width: 18),
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
+                    Text(title, style: AppTextStyles.subHeading),
 
-                    Text(
-                      title,
-
-                      style:
-                          AppTextStyles
-                              .subHeading,
-                    ),
-
-                    const SizedBox(
-                        height: 6),
+                    const SizedBox(height: 6),
 
                     Text(
                       category,
 
-                      style:
-                          AppTextStyles
-                              .body
-                              .copyWith(
-                        color:
-                            Colors.grey,
-                      ),
+                      style: AppTextStyles.body.copyWith(color: Colors.grey),
                     ),
                   ],
                 ),
@@ -1590,96 +1315,64 @@ Widget goalCard(
             ],
           ),
 
-          const SizedBox(
-              height: 22),
+          const SizedBox(height: 22),
 
           Wrap(
             spacing: 10,
             runSpacing: 10,
 
             children: [
+              infoTag('⏱️ $duration min'),
 
-              infoTag(
-                '⏱️ $duration min',
-              ),
+              infoTag('🔥 $calories kcal'),
 
-              infoTag(
-                '🔥 $calories kcal',
-              ),
+              infoTag('⚡ $energy'),
 
-              infoTag(
-                '⚡ $energy',
-              ),
+              infoTag('🎯 $focus'),
 
-              infoTag(
-                '🎯 $focus',
-              ),
-
-              infoTag(
-                '💖 $difficulty',
-              ),
+              infoTag('💖 $difficulty'),
             ],
           ),
 
-          const SizedBox(
-              height: 24),
+          const SizedBox(height: 24),
 
           SizedBox(
-            width:
-                double.infinity,
+            width: double.infinity,
 
-            child:
-                ElevatedButton(
+            child: ElevatedButton(
               onPressed: () {
-
                 startWorkout(
-                  title:
-                      title,
+                  title: title,
 
-                  duration:
-                      duration,
+                  duration: duration,
 
-                  calories:
-                      calories,
+                  calories: calories,
 
-                  category:
-                      category,
-                  
+                  category: category,
+
                   emoji: emoji,
-                  
+
                   difficulty: difficulty,
                 );
               },
 
-              style:
-                  ElevatedButton.styleFrom(
-                backgroundColor:
-                    AppColors.primaryPink,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryPink,
 
-                padding:
-                    const EdgeInsets.symmetric(
-                  vertical: 16,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
 
-                shape:
-                    RoundedRectangleBorder(
-                  borderRadius:
-                      BorderRadius.circular(
-                          18),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
                 ),
               ),
 
-              child:
-                  const Text(
+              child: const Text(
                 'Start Workout',
 
-                style:
-                    TextStyle(
-                  color:
-                      Colors.white,
+                style: TextStyle(
+                  color: Colors.white,
 
-                  fontWeight:
-                      FontWeight.bold,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
@@ -1690,41 +1383,25 @@ Widget goalCard(
   }
 
   // 🌸 INFO TAG
-  Widget infoTag(
-    String text,
-  ) {
-
+  Widget infoTag(String text) {
     return Container(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
 
-      decoration:
-          BoxDecoration(
-        color:
-            AppColors.softPink,
+      decoration: BoxDecoration(
+        color: AppColors.softPink,
 
-        borderRadius:
-            BorderRadius.circular(
-                18),
+        borderRadius: BorderRadius.circular(18),
       ),
 
       child: Text(
         text,
 
-        style:
-            AppTextStyles
-                .body
-                .copyWith(
+        style: AppTextStyles.body.copyWith(
           fontSize: 12,
 
-          color: AppColors
-              .primaryPink,
+          color: AppColors.primaryPink,
 
-          fontWeight:
-              FontWeight.bold,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );

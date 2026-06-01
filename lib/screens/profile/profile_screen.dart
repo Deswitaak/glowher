@@ -1,51 +1,40 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/wellness_provider.dart';
 import '../../constants/colors.dart';
 import '../../constants/text_styles.dart';
+import '../../providers/auth_provider.dart';
 
-class ProfileScreen
-    extends StatelessWidget {
-
-  const ProfileScreen({
-    super.key,
-  });
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      authProvider.refreshUserData();
+    });
+    final user = authProvider.userModel;
 
-    final provider =
-    Provider.of<WellnessProvider>(
-      context,
-    );
+    print("PROFILE DATA");
+    print(user?.name);
+    print(user?.calories);
+    print(user?.sleepHours);
+    print(user?.waterIntake);
+    print(user?.workouts);
 
-    final user =
-    provider.user;
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     // 🌸 DUMMY DATA
-    double glowScore = (
-
-  (
-    user.waterIntake /
-    user.waterGoal
-  ) +
-
-  (
-    user.calories /
-    user.calorieGoal
-  ) +
-
-  (
-    user.sleepHours / 8
-  ) +
-
-  (
-    user.workouts / 5
-  )
-
-) / 4 * 100;
+    double glowScore =
+        ((user.waterGoal == 0 ? 0 : user.waterIntake / user.waterGoal) +
+            (user.calorieGoal == 0 ? 0 : user.calories / user.calorieGoal) +
+            (user.sleepHours / 8) +
+            (user.workouts / 5)) /
+        4 *
+        100;
 
     double waterProgress = user.waterIntake;
 
@@ -56,222 +45,139 @@ class ProfileScreen
     double sleepHours = user.sleepHours;
 
     return Scaffold(
-      backgroundColor:
-          AppColors.cream,
+      backgroundColor: AppColors.cream,
 
       body: SafeArea(
         child: SingleChildScrollView(
-          padding:
-              const EdgeInsets.all(
-                  20),
+          padding: const EdgeInsets.all(20),
 
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment
-                    .start,
+            crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-
               // 🌸 HEADER
               Container(
-                width:
-                    double.infinity,
+                width: double.infinity,
 
-                padding:
-                    const EdgeInsets
-                        .all(24),
+                padding: const EdgeInsets.all(24),
 
-                decoration:
-                    BoxDecoration(
-                  gradient:
-                      LinearGradient(
-                    colors: [
-
-                      AppColors
-                          .primaryPink,
-
-                      AppColors
-                          .lavender,
-                    ],
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryPink, AppColors.lavender],
                   ),
 
-                  borderRadius:
-                      BorderRadius
-                          .circular(
-                              32),
+                  borderRadius: BorderRadius.circular(32),
                 ),
 
                 child: Column(
                   children: [
-
                     CircleAvatar(
                       radius: 45,
 
-                      backgroundColor:
-                          Colors.white,
+                      backgroundColor: Colors.white,
 
                       child: Icon(
                         Icons.person,
 
                         size: 50,
 
-                        color:
-                            AppColors
-                                .primaryPink,
+                        color: AppColors.primaryPink,
                       ),
                     ),
 
-                    const SizedBox(
-                        height: 18),
+                    const SizedBox(height: 18),
 
-                    const Text(
-                      'Ayu ✨',
+                    Text(
+                      user.name.isEmpty ? 'GlowHer User ✨' : '${user.name} ✨',
 
-                      style: TextStyle(
-                        color:
-                            Colors.white,
-
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 28,
-
-                        fontWeight:
-                            FontWeight.bold,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
 
-                    const SizedBox(
-                        height: 8),
+                    const SizedBox(height: 8),
 
                     const Text(
                       'Glow & Healthy Lifestyle',
 
-                      style: TextStyle(
-                        color:
-                            Colors.white70,
-
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 15),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(
-                  height: 30),
+              const SizedBox(height: 30),
 
               // 🌸 GLOW SCORE
               Container(
-                width:
-                    double.infinity,
+                width: double.infinity,
 
-                padding:
-                    const EdgeInsets
-                        .all(24),
+                padding: const EdgeInsets.all(24),
 
-                decoration:
-                    BoxDecoration(
-                  color:
-                      Colors.white,
+                decoration: BoxDecoration(
+                  color: Colors.white,
 
-                  borderRadius:
-                      BorderRadius
-                          .circular(
-                              30),
+                  borderRadius: BorderRadius.circular(30),
 
                   boxShadow: [
-
                     BoxShadow(
-                      color: Colors
-                          .black
-                          .withOpacity(
-                              0.04),
+                      color: Colors.black.withOpacity(0.04),
 
-                      blurRadius:
-                          12,
+                      blurRadius: 12,
 
-                      offset:
-                          const Offset(
-                              0, 6),
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
 
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
+                    Text('Glow Score ✨', style: AppTextStyles.subHeading),
 
-                    Text(
-                      'Glow Score ✨',
-
-                      style:
-                          AppTextStyles
-                              .subHeading,
-                    ),
-
-                    const SizedBox(
-                        height: 24),
+                    const SizedBox(height: 24),
 
                     Center(
                       child: Stack(
-                        alignment:
-                            Alignment
-                                .center,
+                        alignment: Alignment.center,
 
                         children: [
-
                           SizedBox(
                             height: 140,
                             width: 140,
 
-                            child:
-                                CircularProgressIndicator(
-                              value:
-                                  glowScore /
-                                      100,
+                            child: CircularProgressIndicator(
+                              value: glowScore / 100,
 
-                              strokeWidth:
-                                  12,
+                              strokeWidth: 12,
 
-                              backgroundColor:
-                                  AppColors
-                                      .softPink,
+                              backgroundColor: AppColors.softPink,
 
-                              color:
-                                  AppColors
-                                      .primaryPink,
+                              color: AppColors.primaryPink,
                             ),
                           ),
 
                           Column(
                             children: [
-
                               Text(
                                 '${glowScore.toInt()}%',
 
-                                style:
-                                    const TextStyle(
-                                  fontSize:
-                                      34,
+                                style: const TextStyle(
+                                  fontSize: 34,
 
-                                  fontWeight:
-                                      FontWeight.bold,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
 
-                              const SizedBox(
-                                  height:
-                                      4),
+                              const SizedBox(height: 4),
 
                               const Text(
                                 'Wellness',
 
-                                style:
-                                    TextStyle(
-                                  color:
-                                      Colors.grey,
-                                ),
+                                style: TextStyle(color: Colors.grey),
                               ),
                             ],
                           ),
@@ -279,171 +185,117 @@ class ProfileScreen
                       ),
                     ),
 
-                    const SizedBox(
-                        height: 24),
+                    const SizedBox(height: 24),
 
                     Text(
                       'Your wellness consistency is improving beautifully 💖',
 
-                      style:
-                          AppTextStyles
-                              .body
-                              .copyWith(
-                        height:
-                            1.6,
-                      ),
+                      style: AppTextStyles.body.copyWith(height: 1.6),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(
-                  height: 30),
+              const SizedBox(height: 30),
 
               // 🌸 WELLNESS STATS
-              Text(
-                'Wellness Stats 📊',
+              Text('Wellness Stats 📊', style: AppTextStyles.subHeading),
 
-                style:
-                    AppTextStyles
-                        .subHeading,
-              ),
-
-              const SizedBox(
-                  height: 18),
+              const SizedBox(height: 18),
 
               GridView.count(
                 shrinkWrap: true,
 
-                physics:
-                    const NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
 
                 crossAxisCount: 2,
 
-                crossAxisSpacing:
-                    16,
+                crossAxisSpacing: 16,
 
-                mainAxisSpacing:
-                    16,
+                mainAxisSpacing: 16,
 
-                childAspectRatio:
-                    1.15,
+                childAspectRatio: 1.15,
 
                 children: [
-
                   statCard(
                     emoji: '💧',
 
-                    title:
-                        'Water Intake',
+                    title: 'Water Intake',
 
-                    value:
-                        '${waterProgress}L',
+                    value: '${waterProgress}L',
 
-                    subtitle:
-                        'Daily hydration',
+                    subtitle: 'Daily hydration',
                   ),
 
                   statCard(
                     emoji: '🔥',
 
-                    title:
-                        'Calories',
+                    title: 'Calories',
 
-                    value:
-                        '$calories',
+                    value: '$calories',
 
-                    subtitle:
-                        'Nutrition today',
+                    subtitle: 'Nutrition today',
                   ),
 
                   statCard(
                     emoji: '💪',
 
-                    title:
-                        'Workouts',
+                    title: 'Workouts',
 
-                    value:
-                        '$workouts',
+                    value: '$workouts',
 
-                    subtitle:
-                        'This week',
+                    subtitle: 'This week',
                   ),
 
                   statCard(
                     emoji: '🌙',
 
-                    title:
-                        'Sleep',
+                    title: 'Sleep',
 
-                    value:
-                        '${sleepHours}h',
+                    value: '${sleepHours}h',
 
-                    subtitle:
-                        'Last night',
+                    subtitle: 'Last night',
                   ),
                 ],
               ),
 
-              const SizedBox(
-                  height: 34),
+              const SizedBox(height: 34),
 
               // 🌸 ACHIEVEMENTS
-              Text(
-                'Achievements 🏆',
+              Text('Achievements 🏆', style: AppTextStyles.subHeading),
 
-                style:
-                    AppTextStyles
-                        .subHeading,
-              ),
-
-              const SizedBox(
-                  height: 18),
+              const SizedBox(height: 18),
 
               achievementCard(
                 emoji: '🏆',
 
-                title:
-                    'Hydration Beginner',
+                title: 'Hydration Beginner',
 
-                description:
-                    'Completed your first hydration goal.',
+                description: 'Completed your first hydration goal.',
               ),
 
               achievementCard(
                 emoji: '🔥',
 
-                title:
-                    'Workout Starter',
+                title: 'Workout Starter',
 
-                description:
-                    'Finished 3 workouts this week.',
+                description: 'Finished 3 workouts this week.',
               ),
 
               achievementCard(
                 emoji: '✨',
 
-                title:
-                    'Glow Routine',
+                title: 'Glow Routine',
 
-                description:
-                    'Maintained healthy habits consistently.',
+                description: 'Maintained healthy habits consistently.',
               ),
 
-              const SizedBox(
-                  height: 34),
+              const SizedBox(height: 34),
 
               // 🌸 PERSONALIZED INSIGHTS
-              Text(
-                'Personalized Insights 🧠',
+              Text('Personalized Insights 🧠', style: AppTextStyles.subHeading),
 
-                style:
-                    AppTextStyles
-                        .subHeading,
-              ),
-
-              const SizedBox(
-                  height: 18),
+              const SizedBox(height: 18),
 
               insightCard(
                 '💧',
@@ -460,8 +312,7 @@ class ProfileScreen
                 'Your wellness habits are becoming more consistent.',
               ),
 
-              const SizedBox(
-                  height: 120),
+              const SizedBox(height: 120),
             ],
           ),
         ),
@@ -476,92 +327,49 @@ class ProfileScreen
     required String value,
     required String subtitle,
   }) {
-
     return Container(
-      padding:
-          const EdgeInsets.all(
-              20),
+      padding: const EdgeInsets.all(20),
 
-      decoration:
-          BoxDecoration(
-        color:
-            Colors.white,
+      decoration: BoxDecoration(
+        color: Colors.white,
 
-        borderRadius:
-            BorderRadius.circular(
-                28),
+        borderRadius: BorderRadius.circular(28),
 
         boxShadow: [
-
           BoxShadow(
-            color: Colors.black
-                .withOpacity(
-                    0.04),
+            color: Colors.black.withOpacity(0.04),
 
             blurRadius: 12,
 
-            offset:
-                const Offset(0, 6),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment
-                .start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
-          Text(
-            emoji,
-
-            style:
-                const TextStyle(
-              fontSize: 32,
-            ),
-          ),
+          Text(emoji, style: const TextStyle(fontSize: 32)),
 
           const Spacer(),
 
           Text(
             value,
 
-            style:
-                const TextStyle(
-              fontSize: 28,
-
-              fontWeight:
-                  FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
           ),
 
-          const SizedBox(
-              height: 6),
+          const SizedBox(height: 6),
 
-          Text(
-            title,
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
 
-            style:
-                const TextStyle(
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(
-              height: 4),
+          const SizedBox(height: 4),
 
           Text(
             subtitle,
 
-            style:
-                const TextStyle(
-              color:
-                  Colors.grey,
-
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
         ],
       ),
@@ -574,99 +382,54 @@ class ProfileScreen
     required String title,
     required String description,
   }) {
-
     return Container(
-      margin:
-          const EdgeInsets.only(
-              bottom: 18),
+      margin: const EdgeInsets.only(bottom: 18),
 
-      padding:
-          const EdgeInsets.all(
-              22),
+      padding: const EdgeInsets.all(22),
 
-      decoration:
-          BoxDecoration(
-        color:
-            Colors.white,
+      decoration: BoxDecoration(
+        color: Colors.white,
 
-        borderRadius:
-            BorderRadius.circular(
-                28),
+        borderRadius: BorderRadius.circular(28),
       ),
 
       child: Row(
         children: [
-
           Container(
             height: 70,
             width: 70,
 
-            decoration:
-                BoxDecoration(
-              gradient:
-                  LinearGradient(
-                colors: [
-
-                  AppColors
-                      .primaryPink,
-
-                  AppColors
-                      .lavender,
-                ],
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.primaryPink, AppColors.lavender],
               ),
 
-              borderRadius:
-                  BorderRadius.circular(
-                      22),
+              borderRadius: BorderRadius.circular(22),
             ),
 
             child: Center(
-              child: Text(
-                emoji,
-
-                style:
-                    const TextStyle(
-                  fontSize: 32,
-                ),
-              ),
+              child: Text(emoji, style: const TextStyle(fontSize: 32)),
             ),
           ),
 
-          const SizedBox(
-              width: 18),
+          const SizedBox(width: 18),
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment
-                      .start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
+                Text(title, style: AppTextStyles.subHeading),
 
-                Text(
-                  title,
-
-                  style:
-                      AppTextStyles
-                          .subHeading,
-                ),
-
-                const SizedBox(
-                    height: 8),
+                const SizedBox(height: 8),
 
                 Text(
                   description,
 
-                  style:
-                      AppTextStyles
-                          .body
-                          .copyWith(
-                    color:
-                        Colors.grey[
-                            700],
+                  style: AppTextStyles.body.copyWith(
+                    color: Colors.grey[700],
 
-                    height:
-                        1.5,
+                    height: 1.5,
                   ),
                 ),
               ],
@@ -678,65 +441,34 @@ class ProfileScreen
   }
 
   // 🌸 INSIGHT CARD
-  Widget insightCard(
-    String emoji,
-    String text,
-  ) {
-
+  Widget insightCard(String emoji, String text) {
     return Container(
-      margin:
-          const EdgeInsets.only(
-              bottom: 16),
+      margin: const EdgeInsets.only(bottom: 16),
 
-      padding:
-          const EdgeInsets.all(
-              22),
+      padding: const EdgeInsets.all(22),
 
-      decoration:
-          BoxDecoration(
-        gradient:
-            LinearGradient(
-          colors: [
-
-            AppColors
-                .softPink,
-
-            AppColors
-                .lavender,
-          ],
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.softPink, AppColors.lavender],
         ),
 
-        borderRadius:
-            BorderRadius.circular(
-                28),
+        borderRadius: BorderRadius.circular(28),
       ),
 
       child: Row(
         children: [
+          Text(emoji, style: const TextStyle(fontSize: 32)),
 
-          Text(
-            emoji,
-
-            style:
-                const TextStyle(
-              fontSize: 32,
-            ),
-          ),
-
-          const SizedBox(
-              width: 16),
+          const SizedBox(width: 16),
 
           Expanded(
             child: Text(
               text,
 
-              style:
-                  const TextStyle(
-                color:
-                    Colors.white,
+              style: const TextStyle(
+                color: Colors.white,
 
-                fontWeight:
-                    FontWeight.w600,
+                fontWeight: FontWeight.w600,
 
                 height: 1.6,
               ),

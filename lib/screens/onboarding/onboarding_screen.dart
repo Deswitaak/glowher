@@ -5,8 +5,37 @@ import '../../constants/text_styles.dart';
 import '../../widgets/custom_button.dart';
 import '../auth/login_screen.dart';
 
-class OnboardingScreen extends StatelessWidget {
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _pageController = PageController();
+
+  int currentPage = 0;
+
+  final List<Map<String, String>> pages = [
+    {
+      'title': 'Welcome to GlowHer 🌸',
+      'subtitle': 'Your journey to a healthier, glowing you starts here.',
+      'image': 'assets/images/onboarding_illustration.png',
+    },
+
+    {
+      'title': 'Track Your Wellness 💧',
+      'subtitle': 'Monitor hydration, sleep, workouts and nutrition easily.',
+      'image': 'assets/images/onboarding_illustration.png',
+    },
+
+    {
+      'title': 'Build Healthy Habits ✨',
+      'subtitle': 'Stay consistent and achieve your wellness goals.',
+      'image': 'assets/images/onboarding_illustration.png',
+    },
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -20,19 +49,14 @@ class OnboardingScreen extends StatelessWidget {
           child: Container(
             width: double.infinity,
 
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 20,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
 
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.6),
 
               borderRadius: BorderRadius.circular(40),
 
-              border: Border.all(
-                color: Colors.pink.withOpacity(0.08),
-              ),
+              border: Border.all(color: Colors.pink.withOpacity(0.08)),
 
               boxShadow: [
                 BoxShadow(
@@ -45,119 +69,124 @@ class OnboardingScreen extends StatelessWidget {
 
             child: Column(
               children: [
-
-                // 🌸 TOP BAR
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
 
                   children: [
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                        );
+                      },
 
-                    Text(
-                      'Skip',
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.textDark.withOpacity(0.7),
-                        fontWeight: FontWeight.w600,
+                      child: Text(
+                        'Skip',
+
+                        style: AppTextStyles.body.copyWith(
+                          color: AppColors.textDark.withOpacity(0.7),
+
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 30),
-
-                // 🌸 TITLE
-                Text(
-                  'Welcome to',
-                  style: AppTextStyles.subHeading.copyWith(
-                    fontSize: 24,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // 🌸 LOGO
-                Image.asset(
-                  'assets/icons/logo.png',
-                  height: 85,
-                  fit: BoxFit.contain,
-                ),
-
-                const SizedBox(height: 18),
-
-                // 🌸 SUBTITLE
-                Text(
-                  'Your journey to a healthier,\nglowing you starts here 🌸',
-                  textAlign: TextAlign.center,
-
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 16,
-                    height: 1.7,
-                    color: AppColors.textDark.withOpacity(0.65),
-                  ),
-                ),
-
-                const SizedBox(height: 28),
-
-                // 🌸 ILLUSTRATION
                 Expanded(
-                  child: Container(
-                    width: double.infinity,
+                  child: PageView.builder(
+                    controller: _pageController,
 
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.softPink.withOpacity(0.35),
-                          AppColors.lavender.withOpacity(0.15),
+                    itemCount: pages.length,
+
+                    onPageChanged: (index) {
+                      setState(() {
+                        currentPage = index;
+                      });
+                    },
+
+                    itemBuilder: (context, index) {
+                      return Column(
+                        children: [
+                          const SizedBox(height: 20),
+
+                          Text(
+                            pages[index]['title']!,
+
+                            textAlign: TextAlign.center,
+
+                            style: AppTextStyles.subHeading,
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          Text(
+                            pages[index]['subtitle']!,
+
+                            textAlign: TextAlign.center,
+
+                            style: AppTextStyles.body.copyWith(height: 1.6),
+                          ),
+
+                          const SizedBox(height: 30),
+
+                          Expanded(
+                            child: Image.asset(
+                              pages[index]['image']!,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                         ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-
-                      borderRadius: BorderRadius.circular(35),
-                    ),
-
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 10,
-                        ),
-
-                        child: Image.asset(
-                          'assets/images/onboarding_illustration.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
 
-                const SizedBox(height: 28),
-
-                // 🌸 DOT INDICATOR
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
 
-                  children: [
+                  children: List.generate(
+                    pages.length,
 
-                    dot(true),
-                    dot(false),
-                    dot(false),
-                  ],
+                    (index) => Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+
+                      width: currentPage == index ? 12 : 8,
+
+                      height: currentPage == index ? 12 : 8,
+
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+
+                        color: currentPage == index
+                            ? AppColors.primaryPink
+                            : Colors.grey.shade300,
+                      ),
+                    ),
+                  ),
                 ),
 
                 const SizedBox(height: 30),
 
-                // 🌸 BUTTON
                 CustomButton(
-                  text: 'Get Started',
+                  text: currentPage == 2 ? 'Get Started' : 'Next',
 
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const LoginScreen(),
-                      ),
-                    );
+                    if (currentPage == 2) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    } else {
+                      _pageController.nextPage(
+                        duration: const Duration(milliseconds: 300),
+
+                        curve: Curves.easeInOut,
+                      );
+                    }
                   },
                 ),
 
@@ -166,24 +195,6 @@ class OnboardingScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  // 🌸 DOT INDICATOR
-  Widget dot(bool active) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-
-      height: active ? 10 : 8,
-      width: active ? 10 : 8,
-
-      decoration: BoxDecoration(
-        color: active
-            ? AppColors.primaryPink
-            : Colors.grey.shade300,
-
-        shape: BoxShape.circle,
       ),
     );
   }
